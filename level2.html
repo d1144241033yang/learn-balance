@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>性別平等挑戰遊戲 - 第二關</title>
+<style>
+body { 
+    font-family: Arial, sans-serif; 
+    background: linear-gradient(to bottom, #a1c4fd, #c2e9fb); /* 漸層背景 */
+    text-align:center; 
+    margin:0; 
+    padding:0;
+}
+.container { max-width:900px; margin:0 auto; padding:20px;}
+h1 { color:#2c3e50; }
+#gameDescription { background:#eaf2f8; padding:20px; border-radius:10px; margin-bottom:20px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
+#startBtn { padding:15px 30px; font-size:18px; cursor:pointer; background-color:#3498db; color:white; border:none; border-radius:10px; margin-top:15px; }
+.flowerContainer { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin-bottom:20px; }
+.flower { width:80px; height:80px; cursor:pointer; transition: transform 0.2s; }
+.flower.done { opacity:0.5; cursor:default; transform:none; }
+.flower:hover { transform: scale(1.2); }
+.questionArea { display:none; margin-top:20px; }
+.draggableItem { display:inline-block; padding:10px 15px; background-color:#d6eaf8; margin:5px; border-radius:5px; cursor:grab; vertical-align:middle; }
+.dropZone { display:inline-block; width:200px; min-height:100px; vertical-align:top; margin:0 20px; padding:10px; border:2px dashed #aaa; border-radius:10px; background-color:#fdfefe; }
+.dropZone h3 { margin-top:0; color:#34495e; }
+#feedback { font-size:18px; margin-top:10px; }
+#result { display:none; font-size:20px; margin-top:20px; color:#2c3e50; }
+#nextQBtn, #backToMenuBtn, #nextLevelBtn, #downloadBtn { padding:10px 20px; font-size:16px; margin:10px; cursor:pointer; border:none; border-radius:8px; color:white; }
+#nextQBtn, #backToMenuBtn { background-color:#e67e22; }
+#nextLevelBtn { background-color:#e67e22; display:none; }
+#downloadBtn { background-color:#27ae60; display:none; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>性別平等挑戰遊戲 - 第二關</h1>
+
+<div id="gameDescription">
+<p>☆請點選畫面中的書本，每組書本會搭配 1 個題組。</p>
+<p>☆每個題組都有 2 個觀念，請將行為或語句拖進「性別平等 / 不平等」兩邊的框中。</p>
+<p>☆答題後會立即顯示「回答正確」或「回答錯誤」，全部題組結束後，會顯示挑戰結果。</p>
+<button id="startBtn">開始遊戲</button>
+</div>
+
+<div id="flowerSelection" class="flowerContainer"></div>
+
+<div id="questionArea" class="questionArea">
+<h2 id="questionTitle"></h2>
+<div>
+<div class="dropZone" id="equalZone"><h3>性別平等</h3></div>
+<div class="dropZone" id="unequalZone"><h3>性別不平等</h3></div>
+</div>
+<div id="feedback"></div>
+<button id="nextQBtn">下一題</button>
+<button id="backToMenuBtn">返回題組選單</button>
+</div>
+
+<div id="result"></div>
+<button id="nextLevelBtn">下一關</button>
+<button id="downloadBtn">下載學習證書</button>
+</div>
+
+<script>
+const flowers = [
+{title:'題組1', items:[{text:'男性女性都可以做家務', correct:'equal'},{text:'女生不適合當工程師', correct:'unequal'}]},
+{title:'題組2', items:[{text:'男性也可以請育嬰假', correct:'equal'},{text:'女性只適合做文職工作', correct:'unequal'}]},
+{title:'題組3', items:[{text:'男女都能參加同樣的運動', correct:'equal'},{text:'女生不能當領導', correct:'unequal'}]},
+{title:'題組4', items:[{text:'工作機會不分性別', correct:'equal'},{text:'男性不能哭', correct:'unequal'}]},
+{title:'題組5', items:[{text:'家務應該由家庭成員共同分擔', correct:'equal'},{text:'女生不適合科技職業', correct:'unequal'}]},
+{title:'題組6', items:[{text:'男性也可以學烹飪', correct:'equal'},{text:'女性不適合戶外工作', correct:'unequal'}]},
+{title:'題組7', items:[{text:'男女都能參加科學競賽', correct:'equal'},{text:'女生不適合數學專業', correct:'unequal'}]},
+{title:'題組8', items:[{text:'育嬰假不限性別', correct:'equal'},{text:'男生不適合文職工作', correct:'unequal'}]},
+{title:'題組9', items:[{text:'男女都可以擔任領導職務', correct:'equal'},{text:'女生只能做助理工作', correct:'unequal'}]},
+{title:'題組10', items:[{text:'男性女性都有權追求興趣', correct:'equal'},{text:'男生不能跳舞', correct:'unequal'}]},
+];
+
+let correctCount=0;
+let completed = Array(flowers.length).fill(false);
+let currentIndex=null;
+
+const startBtn=document.getElementById('startBtn');
+const flowerSelection=document.getElementById('flowerSelection');
+const questionArea=document.getElementById('questionArea');
+const questionTitle=document.getElementById('questionTitle');
+const equalZone=document.getElementById('equalZone');
+const unequalZone=document.getElementById('unequalZone');
+const nextQBtn=document.getElementById('nextQBtn');
+const backToMenuBtn=document.getElementById('backToMenuBtn');
+const feedback=document.getElementById('feedback');
+const resultDiv=document.getElementById('result');
+const nextLevelBtn=document.getElementById('nextLevelBtn');
+const downloadBtn=document.getElementById('downloadBtn');
+
+startBtn.addEventListener('click',()=>{
+    document.getElementById('gameDescription').style.display='none';
+    showFlowers();
+});
+
+function showFlowers(){
+    questionArea.style.display='none';
+    resultDiv.style.display='none';
+    flowerSelection.style.display='flex';
+    flowerSelection.innerHTML='';
+    flowers.forEach((flower,i)=>{
+        const img=document.createElement('img');
+        img.src='https://cdn-icons-png.flaticon.com/512/29/29302.png'; // 替換成書本
+        img.classList.add('flower');
+        if(completed[i]) img.classList.add('done');
+        img.addEventListener('click',()=>{
+            if(!completed[i]) selectQuestion(i);
+        });
+        flowerSelection.appendChild(img);
+    });
+}
+
+function selectQuestion(index){
+    currentIndex=index;
+    flowerSelection.style.display='none';
+    showCurrentQuestion();
+}
+
+function showCurrentQuestion(){
+    const q=flowers[currentIndex];
+    questionTitle.textContent=q.title;
+    feedback.textContent='';
+    equalZone.innerHTML='<h3>性別平等</h3>';
+    unequalZone.innerHTML='<h3>性別不平等</h3>';
+
+    const shuffledItems = q.items.sort(()=>Math.random()-0.5);
+
+    shuffledItems.forEach(item=>{
+        const div=document.createElement('div');
+        div.classList.add('draggableItem');
+        div.draggable=true;
+        div.dataset.correct=item.correct;
+
+        const icon=document.createElement('img');
+        icon.src='https://cdn-icons-png.flaticon.com/512/29/29302.png'; // 替換成書本
+        icon.style.width='24px';
+        icon.style.height='24px';
+        icon.style.verticalAlign='middle';
+        icon.style.marginRight='8px';
+
+        div.appendChild(icon);
+        div.appendChild(document.createTextNode(item.text));
+
+        div.addEventListener('dragstart',dragStart);
+        equalZone.appendChild(div);
+    });
+
+    questionArea.style.display='block';
+}
+
+function dragStart(e){
+    e.dataTransfer.setData('text/plain',e.target.dataset.correct);
+    e.dataTransfer.setData('text',e.target.textContent);
+}
+
+[equalZone,unequalZone].forEach(zone=>{
+    zone.addEventListener('dragover',e=>e.preventDefault());
+    zone.addEventListener('drop',e=>{
+        e.preventDefault();
+        const text=e.dataTransfer.getData('text');
+        const div=[...document.querySelectorAll('.draggableItem')].find(d=>d.textContent===text);
+        if(div){ div.parentNode.removeChild(div); zone.appendChild(div); }
+    });
+});
+
+nextQBtn.addEventListener('click', () => {
+    checkAnswer();
+    completed[currentIndex] = true;
+
+    feedback.style.display = 'block';
+    setTimeout(() => {
+        let nextIndex = completed.findIndex((v,i)=>!v && i>currentIndex);
+        if(nextIndex === -1){
+            nextIndex = completed.findIndex(v=>!v);
+        }
+
+        if(nextIndex !== -1){
+            currentIndex = nextIndex;
+            showCurrentQuestion();
+        } else {
+            showFinalResult();
+        }
+    }, 1000);
+});
+
+backToMenuBtn.addEventListener('click', () => {
+    flowerSelection.style.display = 'flex';
+    questionArea.style.display = 'none';
+    showFlowers();
+});
+
+function checkAnswer(){
+    let allCorrect=true;
+    [...equalZone.querySelectorAll('.draggableItem')].forEach(item=>{
+        if(item.dataset.correct!=='equal') allCorrect=false;
+    });
+    [...unequalZone.querySelectorAll('.draggableItem')].forEach(item=>{
+        if(item.dataset.correct!=='unequal') allCorrect=false;
+    });
+    if(allCorrect){
+        correctCount++;
+        feedback.style.color='green';
+        feedback.textContent='回答正確！';
+    }else{
+        feedback.style.color='red';
+        feedback.textContent='回答錯誤！';
+    }
+}
+
+function showFinalResult(){
+    questionArea.style.display='none';
+    resultDiv.style.display='block';
+    let level='';
+    if(correctCount>=7) level='平權達人';
+    else if(correctCount>=4) level='進步中';
+    else level='再加油';
+    
+    resultDiv.innerHTML=`全部題組完成！<br>答對題數：${correctCount} 題<br>挑戰結果：${level}`;
+    
+    if(level==='平權達人'){
+        downloadBtn.style.display='inline-block';
+        nextLevelBtn.style.display='none';
+    }else{
+        nextLevelBtn.style.display='inline-block';
+        downloadBtn.style.display='none';
+    }
+}
+
+nextLevelBtn.addEventListener('click',()=>{
+    window.location.href='level3.html';
+});
+
+downloadBtn.addEventListener('click',()=>{
+    const blob=new Blob([`恭喜你！你是平權達人！答對 ${correctCount} 題`],{type:'text/plain'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='平權學習證書.txt';
+    link.click();
+    window.location.href='level3.html';
+});
+</script>
+</body>
+</html>

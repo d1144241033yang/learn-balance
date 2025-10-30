@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 性別平權</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", sans-serif;
+    height: 100vh;
+    background: linear-gradient(to bottom, #a8dadc 0%, #f1faee 50%, #b7e4c7 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  header {
+    margin-top: 10px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #1d3557;
+  }
+
+  #score {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 18px;
+    color: #1d3557;
+  }
+
+  /* icon 區域（平行排列，間距加大） */
+  .village {
+    display: flex;
+    gap: 120px;
+    margin-top: 80px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .icon-spot {
+    font-size: 60px;
+    cursor: pointer;
+    border-radius: 50%;
+    padding: 25px;
+    background: linear-gradient(135deg, #ffe29f, #ffa99f);
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .icon-spot:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 20px rgba(255,255,255,0.8);
+  }
+
+  /* 題目區固定在下方 */
+  .question-box {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 18px;
+    color: #555;
+  }
+  .close-btn:hover {
+    color: #e63946;
+  }
+
+  button {
+    background: linear-gradient(90deg, #ffb6b9, #fae3d9);
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 5px;
+    font-weight: bold;
+  }
+
+  button:hover {
+    background: linear-gradient(90deg, #fae3d9, #ffb6b9);
+  }
+
+  .selected {
+    background: #ffc8c8 !important;
+    border: 2px solid #ff6b6b;
+  }
+
+  #result-box {
+    display: none;
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+</style>
+</head>
+
+<body>
+<header>SDGs 性別平權</header>
+<div id="score">答對題數：0</div>
+
+<div class="village">
+  <div class="icon-spot" style="background:linear-gradient(135deg,#ffecd2,#fcb69f);">
+    <i class="fa-solid fa-house-chimney"></i>
+  </div>
+  <div class="icon-spot" style="background:linear-gradient(135deg,#cfd9df,#e2ebf0);">
+    <i class="fa-solid fa-school"></i>
+  </div>
+  <div class="icon-spot" style="background:linear-gradient(135deg,#fbc2eb,#a6c1ee);">
+    <i class="fa-solid fa-church"></i>
+  </div>
+</div>
+
+<div id="question-box" class="question-box">
+  <span class="close-btn" id="close-btn">✖</span>
+  <h3 id="question-text"></h3>
+  <div id="options"></div>
+  <div style="margin-top:10px;">
+    <button id="back-btn" style="display:none;">返回作答</button>
+  </div>
+</div>
+
+<div id="result-box">
+  <h2 id="result-text"></h2>
+  <button id="retry-btn">重新挑戰</button>
+  <button id="next-btn">前往下一關</button>
+</div>
+
+<script>
+const questions = [
+  { q: "男女應享有相同的教育機會嗎？", options: ["應該", "不需要"], a: 0 },
+  { q: "工作場合應以性別區分薪資嗎？", options: ["應該", "不應該"], a: 1 },
+  { q: "家事應由女性負責嗎？", options: ["是", "不是，應共同分擔"], a: 1 },
+  { q: "女性能擔任領導職位嗎？", options: ["可以", "不行"], a: 0 },
+  { q: "男生不可以哭嗎？", options: ["可以哭", "不可以"], a: 0 },
+  { q: "招聘時可詢問婚姻或生育計畫嗎？", options: ["可以", "不可以"], a: 1 },
+  { q: "男女應該有同樣的投票權嗎？", options: ["應該", "不應該"], a: 0 },
+  { q: "家長應只讓兒子上學嗎？", options: ["對", "錯"], a: 1 },
+  { q: "性別平權的目標屬於 SDGs 哪一項？", options: ["第5項", "第2項"], a: 0 },
+  { q: "性別平權的核心精神是？", options: ["尊重與平等", "區分與限制"], a: 0 }
+];
+
+let current = 0;
+let score = 0;
+let started = false;
+let userAnswers = Array(questions.length).fill(null);
+
+const questionBox = document.getElementById("question-box");
+const questionText = document.getElementById("question-text");
+const optionsDiv = document.getElementById("options");
+const resultBox = document.getElementById("result-box");
+const resultText = document.getElementById("result-text");
+const scoreDisplay = document.getElementById("score");
+const retryBtn = document.getElementById("retry-btn");
+const nextBtn = document.getElementById("next-btn");
+const backBtn = document.getElementById("back-btn");
+const closeBtn = document.getElementById("close-btn");
+
+function showQuestion() {
+  questionBox.style.display = "block";
+  resultBox.style.display = "none";
+  questionText.textContent = `第 ${current + 1} 題：${questions[current].q}`;
+  optionsDiv.innerHTML = "";
+  
+  questions[current].options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = opt;
+    if (userAnswers[current] === i) btn.classList.add("selected");
+    btn.onclick = () => selectAnswer(i, btn);
+    optionsDiv.appendChild(btn);
+  });
+  backBtn.style.display = current > 0 ? "inline-block" : "none";
+}
+
+function selectAnswer(index, btn) {
+  // 更新選項
+  userAnswers[current] = index;
+
+  // 標示已選
+  document.querySelectorAll("#options button").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+
+  // 計分只計算每題一次
+  score = 0;
+  userAnswers.forEach((ans, idx) => {
+    if (ans === questions[idx].a) score++;
+  });
+  scoreDisplay.textContent = "答對題數：" + score;
+
+  // 自動跳下一題
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) showQuestion();
+    else endGame();
+  }, 400);
+}
+
+function endGame() {
+  questionBox.style.display = "none";
+  resultBox.style.display = "block";
+  if (score < 8) {
+    resultText.textContent = `你答對 ${score} 題，未達標準，請再接再厲！`;
+    nextBtn.style.display = "none";
+  } else {
+    resultText.textContent = `太棒了！你答對 ${score} 題，成功通過挑戰！`;
+    nextBtn.style.display = "inline-block";
+  }
+}
+
+retryBtn.onclick = () => window.location.reload();
+nextBtn.onclick = () => (window.location.href = "level2.html");
+backBtn.onclick = () => {
+  if (current > 0) {
+    current--;
+    showQuestion();
+  }
+};
+closeBtn.onclick = () => (questionBox.style.display = "none");
+
+document.querySelectorAll(".icon-spot").forEach(el => {
+  el.onclick = () => {
+    if (!started) {
+      started = true;
+      current = 0;
+      score = 0;
+      scoreDisplay.textContent = "答對題數：0";
+    }
+    showQuestion();
+  };
+});
+</script>
+</body>
+</html>
